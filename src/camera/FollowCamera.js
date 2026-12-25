@@ -39,7 +39,7 @@ export class FollowCamera {
 
   rotate(movementX, movementY, sensitivity) {
     this.yaw -= movementX * sensitivity * 0.0025;
-    this.pitch = THREE.MathUtils.clamp(this.pitch - movementY * sensitivity * 0.002, -0.35, 0.8);
+    this.pitch = THREE.MathUtils.clamp(this.pitch + movementY * sensitivity * 0.002, -0.35, 0.8);
   }
 
   snapTo(playerPosition, playerYaw) {
