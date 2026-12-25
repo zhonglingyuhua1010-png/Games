@@ -1,5 +1,28 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
 
+function segmentBoxHit(start, end, box, padding) {
+  const min = [box.minX - padding, (box.minY ?? 0) - padding, box.minZ - padding];
+  const max = [box.maxX + padding, (box.maxY ?? 30) + padding, box.maxZ + padding];
+  const origin = [start.x, start.y, start.z];
+  const direction = [end.x - start.x, end.y - start.y, end.z - start.z];
+  let near = 0;
+  let far = 1;
+
+  for (let axis = 0; axis < 3; axis++) {
+    if (Math.abs(direction[axis]) < 1e-6) {
+      if (origin[axis] < min[axis] || origin[axis] > max[axis]) return null;
+      continue;
+    }
+    let first = (min[axis] - origin[axis]) / direction[axis];
+    let last = (max[axis] - origin[axis]) / direction[axis];
+    if (first > last) [first, last] = [last, first];
+    near = Math.max(near, first);
+    far = Math.min(far, last);
+    if (near > far) return null;
+  }
+  return near >= 0 && near <= 1 ? near : null;
+}
+
 export class FollowCamera {
   constructor(camera, colliders) {
     this.camera = camera;
@@ -22,7 +45,8 @@ export class FollowCamera {
   snapTo(playerPosition, playerYaw) {
     this.yaw = playerYaw;
     this.target.set(playerPosition.x, playerPosition.y + 1.45, playerPosition.z);
-    this.position.copy(this.desiredPosition(playerPosition));
+    const desired = this.desiredPosition(playerPosition);
+    this.position.copy(this.clipPosition(desired));
     this.camera.position.copy(this.position);
     this.camera.lookAt(this.target);
   }
@@ -33,27 +57,23 @@ export class FollowCamera {
     return new THREE.Vector3(playerPosition.x + this.offset.x, playerPosition.y + this.offset.y, playerPosition.z + this.offset.z);
   }
 
+  clipPosition(desired) {
+    const direction = desired.clone().sub(this.target);
+    let nearestHit = 1;
+    for (const box of this.colliders) {
+      const hit = segmentBoxHit(this.target, desired, box, 0.3);
+      if (hit !== null && hit < nearestHit) nearestHit = hit;
+    }
+    return this.target.clone().addScaledVector(direction, Math.max(0.12, nearestHit - 0.045));
+  }
+
   update(playerPosition, playerYaw, delta) {
     this.target.set(playerPosition.x, playerPosition.y + 1.45, playerPosition.z);
     const desired = this.desiredPosition(playerPosition);
-    const dx = desired.x - this.target.x;
-    const dz = desired.z - this.target.z;
-    let safeDistance = Math.hypot(dx, dz);
-    const steps = 18;
-    for (let i = 1; i <= steps; i++) {
-      const distance = (safeDistance * i) / steps;
-      const x = this.target.x + (dx / safeDistance) * distance;
-      const z = this.target.z + (dz / safeDistance) * distance;
-      if (this.colliders.some((box) => x > box.minX - 0.2 && x < box.maxX + 0.2 && z > box.minZ - 0.2 && z < box.maxZ + 0.2)) {
-        safeDistance = Math.max(1.3, distance - 0.55);
-        break;
-      }
-    }
-    const ratio = safeDistance / Math.hypot(dx, dz);
-    desired.x = this.target.x + dx * ratio;
-    desired.z = this.target.z + dz * ratio;
+    const clipped = this.clipPosition(desired);
     const smoothing = 1 - Math.exp(-delta * 9);
-    this.position.lerp(desired, smoothing);
+    if (clipped.distanceToSquared(this.target) < this.position.distanceToSquared(this.target)) this.position.copy(clipped);
+    else this.position.lerp(clipped, smoothing);
     this.camera.position.copy(this.position);
     this.camera.lookAt(this.target);
   }

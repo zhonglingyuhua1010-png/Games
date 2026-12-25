@@ -1,8 +1,6 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Outfit:wght@400;500;600;700;800;900&display=swap");
-
 :root {
   color-scheme: dark;
-  font-family: "Outfit", "Arial", sans-serif;
+  font-family: "Arial", "Microsoft YaHei", sans-serif;
   background: #101b20;
   color: #f7f2e7;
   font-synthesis: none;
@@ -27,12 +25,12 @@ button { cursor: pointer; }
 }
 .menu-card { width: min(440px, calc(100vw - 44px)); padding: 40px 42px 32px; border-left: 2px solid #f2b34c; background: rgba(15, 29, 34, .82); box-shadow: 0 24px 90px #07121680; backdrop-filter: blur(12px); }
 .menu-card.compact { width: min(390px, calc(100vw - 36px)); padding: 34px 36px; }
-.eyebrow, .build-stamp, .menu-note, .legal-note, .fps, .location, .controls-hint, .setting-row output { font-family: "DM Mono", monospace; letter-spacing: .08em; }
+.eyebrow, .build-stamp, .menu-note, .legal-note, .fps, .location, .controls-hint, .setting-row output { font-family: "Courier New", monospace; letter-spacing: .08em; }
 .eyebrow { color: #f2b34c; font-size: 11px; text-transform: uppercase; }
 h1 { margin: 18px 0 0; font-size: clamp(47px, 8vw, 72px); line-height: .82; letter-spacing: -.06em; font-weight: 900; }
 h1 span { color: #f2b34c; }
 h2 { margin: 13px 0 24px; font-size: 35px; letter-spacing: -.04em; }
-.subtitle { margin: 12px 0 24px; color: #f2b34c; font-family: "DM Mono", monospace; font-size: 11px; letter-spacing: .16em; }
+.subtitle { margin: 12px 0 24px; color: #f2b34c; font-family: "Courier New", monospace; font-size: 11px; letter-spacing: .16em; }
 .intro { max-width: 290px; color: #c4cfcb; font-size: 14px; line-height: 1.8; }
 .primary-button { display: flex; width: 100%; align-items: center; justify-content: space-between; margin-top: 28px; padding: 15px 17px; border: 0; color: #142126; background: #f2b34c; font-weight: 700; transition: background .16s, transform .16s; }
 .primary-button:hover { background: #ffd078; transform: translateY(-1px); }
@@ -46,8 +44,8 @@ h2 { margin: 13px 0 24px; font-size: 35px; letter-spacing: -.04em; }
 
 .hud { position: absolute; inset: 0; pointer-events: none; }
 .brand { position: absolute; top: 24px; left: 25px; display: flex; align-items: center; gap: 10px; color: #fff; font-size: 11px; font-weight: 800; line-height: 1.05; letter-spacing: .14em; text-shadow: 0 2px 6px #000; }
-.brand small { color: #f2b34c; font-family: "DM Mono", monospace; font-size: 8px; font-weight: 400; }
-.brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid #f2b34c; color: #f2b34c; font-family: "DM Mono", monospace; font-size: 12px; }
+.brand small { color: #f2b34c; font-family: "Courier New", monospace; font-size: 8px; font-weight: 400; }
+.brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid #f2b34c; color: #f2b34c; font-family: "Courier New", monospace; font-size: 12px; }
 .hud-right { position: absolute; top: 20px; right: 22px; display: grid; justify-items: end; gap: 8px; }
 .fps { padding: 6px 9px; background: #102127bb; color: #f2b34c; font-size: 10px; }
 #minimap { width: 144px; height: 144px; border: 1px solid #f2b34c9c; background: #14282bbd; }
@@ -61,7 +59,7 @@ kbd { display: inline-grid; min-width: 17px; height: 17px; margin-right: 2px; pa
 .setting-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; margin: 24px 0; color: #dbe3dc; font-size: 13px; }
 .setting-row output { color: #f2b34c; font-size: 11px; }
 .setting-row input { grid-column: 1 / -1; width: 100%; accent-color: #f2b34c; }
-.toast { position: absolute; left: 50%; bottom: 90px; padding: 10px 16px; background: #14282bdc; color: #f2e9d4; font-family: "DM Mono", monospace; font-size: 11px; transform: translateX(-50%); }
+.toast { position: absolute; left: 50%; bottom: 90px; padding: 10px 16px; background: #14282bdc; color: #f2e9d4; font-family: "Courier New", monospace; font-size: 11px; transform: translateX(-50%); }
 
 @media (max-width: 560px) {
   .menu-card { padding: 32px 28px 25px; }

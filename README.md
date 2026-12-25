@@ -1,8 +1,8 @@
 # Vice-Dale County Classic
 
-一个以简体中文界面呈现的浏览器 3D 街区探索原型。使用原创程序化低多边形场景，不包含从 Rockstar Games 游戏提取的模型、纹理、地图或音频。
+一个以简体中文界面呈现的浏览器 3D 街区探索原型。使用原创程序化场景，不包含从 Rockstar Games 游戏提取的模型、纹理、地图或音频。
 
-> **地图说明：** 当前街区是用于验证控制与场景的原创测试布局，并非《GTA 6》地图的复刻，也不代表对 Vice-Dale County 地理布局的准确还原。项目名称和视觉方向仅用于说明个人学习原型的灵感。
+> **地图说明：** 当前街区是原创的控制与美术测试布局，并非《GTA 6》地图的复刻，也不代表对 Vice-Dale County 地理布局的准确还原。项目名称和视觉方向仅用于说明个人学习原型的灵感。`src/world/region01.js` 中的道路和建筑坐标可手动编辑；确认地图参考后再逐段描绘。
 
 ## 在电脑上运行
 
@@ -33,12 +33,15 @@ src/
   main.js
   game/Game.js
   world/createWorld.js
+  world/region01.js
   player/PlayerController.js
   camera/FollowCamera.js
   ui/HUD.js
 ```
 
 场景、玩家控制、镜头和界面分别放在独立模块中，便于继续替换或扩展。
+
+若要重建 Vice-Dale County 的真实布局，请提供可辨认方向与道路/海岸线的地图截图（最好有完整郡区图和目标街区近景），并标出北向、地名以及希望优先重建的区域。没有这些参考资料时，项目不会猜测或声称地图准确。
 
 ## 发布到 GitHub Pages
 
