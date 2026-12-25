@@ -71,9 +71,7 @@ export class FollowCamera {
     this.target.set(playerPosition.x, playerPosition.y + 1.45, playerPosition.z);
     const desired = this.desiredPosition(playerPosition);
     const clipped = this.clipPosition(desired);
-    const smoothing = 1 - Math.exp(-delta * 9);
-    if (clipped.distanceToSquared(this.target) < this.position.distanceToSquared(this.target)) this.position.copy(clipped);
-    else this.position.lerp(clipped, smoothing);
+    this.position.copy(clipped);
     this.camera.position.copy(this.position);
     this.camera.lookAt(this.target);
   }
