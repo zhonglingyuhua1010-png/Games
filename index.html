@@ -1,1 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101b20" />
+    <meta name="description" content="Vice-Dale County Classic：复古风格的浏览器 3D 街区探索原型。" />
+    <title>Vice-Dale County Classic</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main id="game-root" aria-label="Vice-Dale County Classic 游戏画面">
+      <canvas id="game-canvas"></canvas>
+      <section id="hud" class="hud hidden" aria-live="polite">
+        <div class="brand"><span class="brand-mark">VD</span><span>VICE-DALE<br /><small>COUNTY CLASSIC</small></span></div>
+        <div class="hud-right">
+          <div class="fps"><span id="fps-value">--</span> FPS</div>
+          <canvas id="minimap" width="160" height="160" aria-label="小地图"></canvas>
+        </div>
+        <div class="location"><span class="location-dot"></span>棕榈街区 <span class="location-divider">/</span> 原型测试区</div>
+        <div class="controls-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动 <span>·</span> <kbd>Shift</kbd> 奔跑 <span>·</span> <kbd>Space</kbd> 跳跃 <span>·</span> <kbd>Esc</kbd> 暂停</div>
+        <div class="crosshair" aria-hidden="true"></div>
+      </section>
 
+      <section id="start-screen" class="screen">
+        <div class="menu-card">
+          <div class="eyebrow">开放世界探索 · 原型 01</div>
+          <h1>VICE-DALE<br /><span>COUNTY</span></h1>
+          <p class="subtitle">CLASSIC — 街区漫游测试版</p>
+          <p class="intro">在阳光与棕榈之间，探索一座复古海岸城市的原创测试街区。</p>
+          <button id="start-button" class="primary-button">开始漫游 <span>→</span></button>
+          <button id="settings-button" class="text-button">游戏设置</button>
+          <div class="menu-note">WASD 移动　·　鼠标转动视角　·　Esc 暂停</div>
+        </div>
+        <div class="build-stamp">测试区域 01 <span>·</span> 非官方粉丝原型</div>
+      </section>
+
+      <section id="pause-screen" class="screen hidden">
+        <div class="menu-card compact">
+          <div class="eyebrow">游戏已暂停</div>
+          <h2>稍作休息。</h2>
+          <button id="resume-button" class="primary-button">继续游戏 <span>→</span></button>
+          <button id="pause-settings-button" class="text-button">游戏设置</button>
+          <button id="quit-button" class="text-button">返回主菜单</button>
+        </div>
+      </section>
+
+      <section id="settings-screen" class="screen hidden">
+        <div class="menu-card compact">
+          <div class="eyebrow">偏好设置</div>
+          <h2>游戏设置</h2>
+          <label class="setting-row" for="sensitivity">
+            <span>鼠标灵敏度</span><output id="sensitivity-value">0.50</output>
+            <input id="sensitivity" type="range" min="0.15" max="1.2" step="0.05" value="0.5" />
+          </label>
+          <label class="setting-row" for="camera-distance">
+            <span>跟随镜头距离</span><output id="camera-distance-value">7</output>
+            <input id="camera-distance" type="range" min="5" max="11" step="1" value="7" />
+          </label>
+          <button id="settings-back-button" class="primary-button">返回 <span>→</span></button>
+        </div>
+      </section>
+
+      <div id="toast" class="toast hidden"></div>
+      <div class="legal-note">原创程序化场景 · 未使用或提取 Rockstar Games 资源</div>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

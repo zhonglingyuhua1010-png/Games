@@ -1,0 +1,74 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Outfit:wght@400;500;600;700;800;900&display=swap");
+
+:root {
+  color-scheme: dark;
+  font-family: "Outfit", "Arial", sans-serif;
+  background: #101b20;
+  color: #f7f2e7;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* { box-sizing: border-box; }
+html, body, #game-root { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+body { background: #101b20; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+
+#game-canvas { display: block; width: 100%; height: 100%; outline: none; }
+.hidden { display: none !important; }
+.screen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(90deg, rgba(7, 18, 22, .83), rgba(7, 18, 22, .35) 62%, rgba(7, 18, 22, .12)),
+    linear-gradient(0deg, rgba(7, 18, 22, .42), transparent 50%);
+}
+.menu-card { width: min(440px, calc(100vw - 44px)); padding: 40px 42px 32px; border-left: 2px solid #f2b34c; background: rgba(15, 29, 34, .82); box-shadow: 0 24px 90px #07121680; backdrop-filter: blur(12px); }
+.menu-card.compact { width: min(390px, calc(100vw - 36px)); padding: 34px 36px; }
+.eyebrow, .build-stamp, .menu-note, .legal-note, .fps, .location, .controls-hint, .setting-row output { font-family: "DM Mono", monospace; letter-spacing: .08em; }
+.eyebrow { color: #f2b34c; font-size: 11px; text-transform: uppercase; }
+h1 { margin: 18px 0 0; font-size: clamp(47px, 8vw, 72px); line-height: .82; letter-spacing: -.06em; font-weight: 900; }
+h1 span { color: #f2b34c; }
+h2 { margin: 13px 0 24px; font-size: 35px; letter-spacing: -.04em; }
+.subtitle { margin: 12px 0 24px; color: #f2b34c; font-family: "DM Mono", monospace; font-size: 11px; letter-spacing: .16em; }
+.intro { max-width: 290px; color: #c4cfcb; font-size: 14px; line-height: 1.8; }
+.primary-button { display: flex; width: 100%; align-items: center; justify-content: space-between; margin-top: 28px; padding: 15px 17px; border: 0; color: #142126; background: #f2b34c; font-weight: 700; transition: background .16s, transform .16s; }
+.primary-button:hover { background: #ffd078; transform: translateY(-1px); }
+.primary-button span { font-size: 20px; }
+.text-button { display: block; margin: 14px auto 0; padding: 6px 12px; border: 0; color: #c4cfcb; background: transparent; font-size: 13px; }
+.text-button:hover { color: #fff; }
+.menu-note { margin-top: 28px; color: #8c9b98; font-size: 9px; letter-spacing: .04em; }
+.build-stamp { position: absolute; right: 28px; bottom: 25px; color: #d3d5ca; font-size: 10px; }
+.build-stamp span { color: #f2b34c; }
+.legal-note { position: absolute; right: 16px; bottom: 12px; color: #e8eee8a3; font-size: 8px; pointer-events: none; }
+
+.hud { position: absolute; inset: 0; pointer-events: none; }
+.brand { position: absolute; top: 24px; left: 25px; display: flex; align-items: center; gap: 10px; color: #fff; font-size: 11px; font-weight: 800; line-height: 1.05; letter-spacing: .14em; text-shadow: 0 2px 6px #000; }
+.brand small { color: #f2b34c; font-family: "DM Mono", monospace; font-size: 8px; font-weight: 400; }
+.brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid #f2b34c; color: #f2b34c; font-family: "DM Mono", monospace; font-size: 12px; }
+.hud-right { position: absolute; top: 20px; right: 22px; display: grid; justify-items: end; gap: 8px; }
+.fps { padding: 6px 9px; background: #102127bb; color: #f2b34c; font-size: 10px; }
+#minimap { width: 144px; height: 144px; border: 1px solid #f2b34c9c; background: #14282bbd; }
+.location { position: absolute; left: 25px; bottom: 58px; color: white; font-size: 11px; text-shadow: 0 2px 5px #000; }
+.location-dot { display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: #f2b34c; box-shadow: 0 0 10px #f2b34c; }
+.location-divider { margin: 0 8px; color: #f2b34c; }
+.controls-hint { position: absolute; left: 25px; bottom: 25px; color: #e2e8e2; font-size: 9px; letter-spacing: .02em; text-shadow: 0 2px 6px #000; }
+kbd { display: inline-grid; min-width: 17px; height: 17px; margin-right: 2px; padding: 0 4px; place-items: center; border: 1px solid #d5dbc477; background: #11242bbd; color: #f2b34c; font: inherit; }
+.controls-hint span { margin: 0 5px; color: #f2b34c; }
+.crosshair { position: absolute; top: 50%; left: 50%; width: 5px; height: 5px; border: 1px solid #fff9; border-radius: 50%; transform: translate(-50%, -50%); }
+.setting-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; margin: 24px 0; color: #dbe3dc; font-size: 13px; }
+.setting-row output { color: #f2b34c; font-size: 11px; }
+.setting-row input { grid-column: 1 / -1; width: 100%; accent-color: #f2b34c; }
+.toast { position: absolute; left: 50%; bottom: 90px; padding: 10px 16px; background: #14282bdc; color: #f2e9d4; font-family: "DM Mono", monospace; font-size: 11px; transform: translateX(-50%); }
+
+@media (max-width: 560px) {
+  .menu-card { padding: 32px 28px 25px; }
+  .brand { top: 14px; left: 14px; }
+  .hud-right { top: 13px; right: 13px; }
+  #minimap { width: 112px; height: 112px; }
+  .location { left: 14px; bottom: 66px; }
+  .controls-hint { right: 14px; left: 14px; bottom: 24px; font-size: 8px; }
+  .build-stamp { right: 14px; bottom: 14px; font-size: 8px; }
+}
