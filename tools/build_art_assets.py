@@ -99,7 +99,8 @@ class Image:
 
 def build_coastal_atlas():
     image = Image(ATLAS_W, ATLAS_H, (100, 100, 100, 255))
-    for name, (x, y, w, h) in ATLAS.items():
+    for name, (x, y, right, bottom) in ATLAS.items():
+        w, h = right - x, bottom - y
         base = {
             "stucco": (202, 180, 145, 255), "roof": (113, 83, 65, 255),
             "brick": (157, 105, 78, 255), "glass": (80, 119, 124, 255),
@@ -189,7 +190,7 @@ def build_coastal_atlas():
             image.rect(x + 8, y + 17, 15, 20, (62, 77, 74, 255))
     image.save_png(os.path.join(TEXTURE_DIR, "coastal_uv_atlas.png"))
     asphalt_x, asphalt_y, asphalt_w, asphalt_h = ATLAS["asphalt"]
-    image.crop(asphalt_x, asphalt_y, asphalt_w, asphalt_h).save_png(
+    image.crop(asphalt_x, asphalt_y, asphalt_w - asphalt_x, asphalt_h - asphalt_y).save_png(
         os.path.join(TEXTURE_DIR, "road_surface.png")
     )
 
@@ -205,7 +206,12 @@ class Geometry:
         if uv_override:
             uvs_px = uv_override
         else:
-            uvs_px = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+            uvs_px = [
+                (x0 + 0.5, y0 + 0.5),
+                (x1 - 0.5, y0 + 0.5),
+                (x1 - 0.5, y1 - 0.5),
+                (x0 + 0.5, y1 - 0.5),
+            ]
         base = len(self.positions) // 3
         for (px, py, pz), (u, v) in zip(points, uvs_px):
             self.positions.extend((px, py, pz))
@@ -215,7 +221,11 @@ class Geometry:
     def triangle(self, points, material):
         x0, y0, x1, y1 = ATLAS[material]
         base = len(self.positions) // 3
-        coords = [(x0, y0), (x1, y0), ((x0 + x1) / 2, y1)]
+        coords = [
+            (x0 + 0.5, y0 + 0.5),
+            (x1 - 0.5, y0 + 0.5),
+            ((x0 + x1) / 2, y1 - 0.5),
+        ]
         for (px, py, pz), (u, v) in zip(points, coords):
             self.positions.extend((px, py, pz))
             self.uvs.extend((u / ATLAS_W, 1 - v / ATLAS_H))
@@ -280,7 +290,7 @@ class Gltf:
         meshes = []
         for index, geometry in enumerate(self.geometries):
             positions = geometry.positions
-            normals = []
+            normals = [0.0] * len(positions)
             for i in range(0, len(geometry.indices), 3):
                 a, b, c = geometry.indices[i:i + 3]
                 p0 = positions[a * 3:a * 3 + 3]
@@ -289,9 +299,15 @@ class Gltf:
                 u = [p1[j] - p0[j] for j in range(3)]
                 v = [p2[j] - p0[j] for j in range(3)]
                 n = (u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0])
-                length = math.sqrt(sum(x*x for x in n)) or 1
-                n = [x / length for x in n]
-                normals.extend(n * 3)
+                for vertex in (a, b, c):
+                    for axis in range(3):
+                        normals[vertex * 3 + axis] += n[axis]
+            for vertex in range(len(positions) // 3):
+                normal = normals[vertex * 3:vertex * 3 + 3]
+                length = math.sqrt(sum(component * component for component in normal))
+                if length < 1e-8:
+                    raise ValueError(f"{self.name} contains a vertex with no valid face normal")
+                normals[vertex * 3:vertex * 3 + 3] = [component / length for component in normal]
             pview = add_view(struct.pack("<%sf" % len(positions), *positions), 34962)
             nview = add_view(struct.pack("<%sf" % len(normals), *normals), 34962)
             uvview = add_view(struct.pack("<%sf" % len(geometry.uvs), *geometry.uvs), 34962)
@@ -328,7 +344,7 @@ class Gltf:
                 "doubleSided": True,
             }],
             "textures": [{"sampler": 0, "source": 0}],
-            "samplers": [{"magFilter": 9728, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497}],
+            "samplers": [{"magFilter": 9728, "minFilter": 9728, "wrapS": 33071, "wrapT": 33071}],
             "images": [{"uri": image_uri}],
             "buffers": [{"byteLength": len(binary)}],
             "bufferViews": views,
@@ -469,16 +485,19 @@ def palm():
         px, pz = -dz, dx
         length = 3.1 + (leaf % 3) * 0.18
         start = (0.14, 6.05, 0)
-        previous_left = previous_right = start
+        previous_center = start
         for step in range(1, steps + 1):
             t = step / steps
             center = (start[0]+dx*length*t, 6.05-1.1*t*t, start[2]+dz*length*t)
             width = math.sin(math.pi*t) * 0.32
+            if width < 1e-8:
+                previous_center = center
+                continue
             left = (center[0]+px*width, center[1], center[2]+pz*width)
             right = (center[0]-px*width, center[1], center[2]-pz*width)
-            leaves.quad([previous_left, left, center, previous_right], "leaf")
-            leaves.quad([center, left, right, previous_right], "leaf")
-            previous_left, previous_right = left, right
+            leaves.triangle([previous_center, left, center], "leaf")
+            leaves.triangle([previous_center, center, right], "leaf")
+            previous_center = center
     model.mesh_node("LowPolyPalmFronds", leaves, model.root)
     model.save("palm.glb")
 

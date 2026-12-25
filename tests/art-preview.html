@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Vice-Dale 资源材质检查</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #d7d2c4; color: #24231f; font: 14px sans-serif; }
+      #status { position: fixed; z-index: 1; inset: 12px auto auto 12px; max-width: min(620px, calc(100vw - 48px)); padding: 10px 14px; background: #fffdf0e8; border: 1px solid #827a68; }
+      #viewport { display: block; width: 100%; height: 100%; }
+      .error { color: #9c241b; }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="status">正在加载原创 GLB 模型和 PNG 贴图……</div>
+    <canvas id="viewport"></canvas>
+    <script type="module">
+      import * as THREE from "three";
+      import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+      const canvas = document.querySelector("#viewport");
+      const status = document.querySelector("#status");
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color("#b9c9c7");
+      const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+      camera.position.set(0, 15, 23);
+      camera.lookAt(0, 1, 0);
+      scene.add(new THREE.HemisphereLight("#e3eff0", "#70624e", 2));
+      const sun = new THREE.DirectionalLight("#fff0cf", 3);
+      sun.position.set(-8, 14, 9);
+      sun.castShadow = true;
+      scene.add(sun);
+
+      const loader = new GLTFLoader();
+      const assets = [
+        ["行人", "../assets/models/player.glb"],
+        ["复古酒店", "../assets/models/hotel.glb"],
+        ["住宅", "../assets/models/house.glb"],
+        ["街边商铺", "../assets/models/shop.glb"],
+        ["棕榈树", "../assets/models/palm.glb"],
+        ["路灯", "../assets/models/streetlight.glb"],
+        ["人行道", "../assets/models/sidewalk.glb"],
+        ["路缘石", "../assets/models/curb.glb"],
+      ];
+      const columns = 4;
+      const spacing = 5.2;
+      const failures = [];
+      let completed = 0;
+
+      function labelSprite(text) {
+        const labelCanvas = document.createElement("canvas");
+        labelCanvas.width = 256;
+        labelCanvas.height = 64;
+        const context = labelCanvas.getContext("2d");
+        context.fillStyle = "#fff8e6";
+        context.fillRect(0, 0, 256, 64);
+        context.fillStyle = "#302b24";
+        context.font = "bold 28px sans-serif";
+        context.textAlign = "center";
+        context.textBaseline = "middle";
+        context.fillText(text, 128, 32);
+        const texture = new THREE.CanvasTexture(labelCanvas);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthTest: false }));
+        sprite.scale.set(2.2, 0.55, 1);
+        return sprite;
+      }
+
+      function placeObject(object, index, label, normalize = true) {
+        const column = index % columns;
+        const row = Math.floor(index / columns);
+        const x = (column - (columns - 1) / 2) * spacing;
+        const z = (row - 1) * spacing;
+        if (normalize) {
+          object.updateMatrixWorld(true);
+          const bounds = new THREE.Box3().setFromObject(object);
+          const size = bounds.getSize(new THREE.Vector3());
+          const center = bounds.getCenter(new THREE.Vector3());
+          const largest = Math.max(size.x, size.y, size.z, 0.001);
+          object.scale.multiplyScalar(3.2 / largest);
+          object.position.set(-center.x * object.scale.x, -bounds.min.y * object.scale.y, -center.z * object.scale.z);
+        }
+        object.position.x += x;
+        object.position.z += z;
+        scene.add(object);
+        const labelSpriteObject = labelSprite(label);
+        labelSpriteObject.position.set(x, 3.75, z);
+        scene.add(labelSpriteObject);
+      }
+
+      function report() {
+        completed++;
+        if (completed !== assets.length + 3) return;
+        status.textContent = failures.length
+          ? `检查完成：${completed - failures.length} 项加载成功，${failures.length} 项失败。${failures.join("；")}`
+          : `检查完成：${completed} 项模型/贴图均已加载。`;
+        status.classList.toggle("error", failures.length > 0);
+      }
+
+      assets.forEach(([name, url], index) => {
+        loader.load(url, (gltf) => {
+          const model = gltf.scene;
+          model.traverse((object) => {
+            if (object.isMesh) {
+              object.castShadow = true;
+              object.receiveShadow = true;
+            }
+          });
+          placeObject(model, index, name);
+          report();
+        }, undefined, (error) => {
+          failures.push(`${name}: ${error.message}`);
+          report();
+        });
+      });
+
+      const textureLoader = new THREE.TextureLoader();
+      [
+        ["路面贴图", "../assets/textures/road_surface.png"],
+        ["建筑/环境图集", "../assets/textures/coastal_uv_atlas.png"],
+        ["人物图集", "../assets/textures/character_uv_atlas.png"],
+      ].forEach(([name, url], offset) => {
+        textureLoader.load(url, (texture) => {
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.magFilter = THREE.NearestFilter;
+          texture.minFilter = THREE.NearestFilter;
+          const material = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide });
+          const plane = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), material);
+          plane.rotation.x = -Math.PI / 2;
+          const index = assets.length + offset;
+          const column = index % columns;
+          const row = Math.floor(index / columns);
+          const x = (column - (columns - 1) / 2) * spacing;
+          const z = (row - 1) * spacing;
+          plane.position.set(x, 0, z);
+          scene.add(plane);
+          const caption = labelSprite(name);
+          caption.position.set(x, 3.75, z);
+          scene.add(caption);
+          report();
+        }, undefined, (error) => {
+          failures.push(`${name}: ${error.message}`);
+          report();
+        });
+      });
+
+      function resize() {
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        renderer.setSize(width, height, false);
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+      }
+      window.addEventListener("resize", resize);
+      resize();
+      renderer.setAnimationLoop(() => renderer.render(scene, camera));
+    </script>
+  </body>
+</html>

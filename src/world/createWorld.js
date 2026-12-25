@@ -1,6 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
 import { region01 } from "./region01.js";
-import { loadModel } from "../assets/modelLoader.js";
 
 const material = (color) => new THREE.MeshLambertMaterial({ color });
 const boxGeometry = new THREE.BoxGeometry(1, 1, 1);
@@ -196,14 +195,6 @@ function box(parent, name, size, position, color, options = {}) {
   mesh.receiveShadow = true;
   parent.add(mesh);
   return mesh;
-}
-
-function modelUrl(filename) {
-  return new URL(`../../assets/models/${filename}`, import.meta.url).href;
-}
-
-function logAssetLoadFailure(filename, error) {
-  console.error(`Could not load original ${filename} model; keeping fallback scene object.`, error);
 }
 
 function addFacadeWindow(building, x, y, z, scale = 1, rotation = 0) {
@@ -440,22 +431,6 @@ export function createWorld(scene) {
   world.add(ground);
 
   const asphalt = new THREE.MeshLambertMaterial({ color: "#d2cdc0", map: makeAsphaltTexture() });
-  const roadTextureUrl = new URL("../../assets/textures/road_surface.png", import.meta.url).href;
-  new THREE.TextureLoader().load(
-    roadTextureUrl,
-    (texture) => {
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-      texture.repeat.set(8, 24);
-      texture.magFilter = THREE.NearestFilter;
-      asphalt.map.dispose();
-      asphalt.map = texture;
-      asphalt.color.set("#ffffff");
-      asphalt.needsUpdate = true;
-    },
-    undefined,
-    (error) => console.error("Could not load road_surface.png; using generated fallback texture.", error),
-  );
   const concrete = new THREE.MeshLambertMaterial({ color: "#ded3bd", map: makeConcreteTexture() });
   const roadMapData = [];
   for (const road of region01.roads) {
@@ -481,32 +456,6 @@ export function createWorld(scene) {
         box(sidewalkFallback, "raised-curb", [road.length - 10, 0.2, 0.34], [road.x, 0.13, road.z + side * (road.width / 2 + 0.17)], "#eee0c6", { castShadow: false });
       }
     }
-    loadModel(modelUrl("sidewalk.glb")).then((sidewalkTemplate) => {
-      loadModel(modelUrl("curb.glb")).then((curbTemplate) => {
-        for (const side of [-1, 1]) {
-          for (let segment = 0; segment < (road.length - 10) / 10; segment++) {
-            const offset = -road.length / 2 + 10 + segment * 10;
-            const sidewalkModel = sidewalkTemplate.clone(true);
-            const curbModel = curbTemplate.clone(true);
-            const orientation = alongZ ? 0 : Math.PI / 2;
-            sidewalkModel.rotation.y = orientation;
-            curbModel.rotation.y = orientation;
-            if (alongZ) {
-              const x = road.x + side * (road.width / 2 + 2.7 + 0.17);
-              sidewalkModel.position.set(x, 0.035, road.z + offset);
-              curbModel.position.set(road.x + side * (road.width / 2 + 0.17), 0.01, road.z + offset);
-            } else {
-              const z = road.z + side * (road.width / 2 + 2.7 + 0.17);
-              sidewalkModel.position.set(road.x + offset, 0.035, z);
-              curbModel.position.set(road.x + offset, 0.01, road.z + side * (road.width / 2 + 0.17));
-            }
-            sidewalkModel.scale.set(1.08, 0.75, 1);
-            world.add(sidewalkModel, curbModel);
-          }
-        }
-        world.remove(sidewalkFallback);
-      }).catch((error) => logAssetLoadFailure("curb", error));
-    }).catch((error) => logAssetLoadFailure("sidewalk", error));
   }
   addRoadMarkings(world, region01.roads);
 
@@ -516,50 +465,19 @@ export function createWorld(scene) {
     const fallback = new THREE.Group();
     world.add(fallback);
     addBuilding(fallback, colliders, lot, palette, i);
-    const filename = lot.style === "shop" ? (i === 6 ? "house.glb" : "shop.glb") : "hotel.glb";
-    loadModel(modelUrl(filename)).then((model) => {
-      model.updateMatrixWorld(true);
-      const bounds = new THREE.Box3().setFromObject(model);
-      const size = bounds.getSize(new THREE.Vector3());
-      const center = bounds.getCenter(new THREE.Vector3());
-      const sx = lot.width / size.x;
-      const sy = lot.height / size.y;
-      const sz = lot.depth / size.z;
-      model.scale.set(sx, sy, sz);
-      model.position.set(lot.x - center.x * sx, -bounds.min.y * sy, lot.z - center.z * sz);
-      model.traverse((object) => {
-        if (object.isMesh) object.castShadow = object.receiveShadow = true;
-      });
-      world.add(model);
-      world.remove(fallback);
-    }).catch((error) => logAssetLoadFailure(filename, error));
   });
 
-  const palmFallback = addPalmInstances(world);
+  addPalmInstances(world);
   const palmLocations = region01.palms;
-  loadModel(modelUrl("palm.glb")).then((palmTemplate) => {
-    world.remove(palmFallback);
-    for (const { x, z } of palmLocations) {
-      const palmModel = palmTemplate.clone(true);
-      palmModel.position.set(x, 0, z);
-      palmModel.scale.set(1, 1.45, 1);
-      palmModel.traverse((object) => {
-        if (object.isMesh) object.castShadow = object.receiveShadow = true;
-      });
-      world.add(palmModel);
-    }
-  }).catch((error) => logAssetLoadFailure("palm", error));
   for (const { x, z } of palmLocations) colliders.push({ minX: x - 0.55, maxX: x + 0.55, minY: 0, maxY: 5.4, minZ: z - 0.55, maxZ: z + 0.55 });
 
   const lampMaterial = material("#485354");
   const lampShade = material("#f1d29a");
   const lampFallback = new THREE.Group();
   world.add(lampFallback);
-  const lampPositions = [];
   for (const side of [-1, 1]) {
     for (const z of [-38, -20, 0, 20, 38]) {
       const x = side * 11.6;
-      lampPositions.push({ x, z, side });
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.12, 5.2, 7), lampMaterial);
       pole.position.set(x, 2.6, z);
       pole.castShadow = true;
@@ -573,19 +491,6 @@ export function createWorld(scene) {
       colliders.push({ minX: x - 0.25, maxX: x + 0.25, minY: 0, maxY: 5.2, minZ: z - 0.25, maxZ: z + 0.25 });
     }
   }
-  loadModel(modelUrl("streetlight.glb")).then((lampTemplate) => {
-    world.remove(lampFallback);
-    for (const { x, z, side } of lampPositions) {
-      const lampModel = lampTemplate.clone(true);
-      lampModel.position.set(x, 0, z);
-      lampModel.rotation.y = side > 0 ? Math.PI : 0;
-      lampModel.traverse((object) => {
-        if (object.isMesh) object.castShadow = object.receiveShadow = true;
-      });
-      world.add(lampModel);
-    }
-  }).catch((error) => logAssetLoadFailure("streetlight", error));
-
   const bench = material("#75583e");
   for (const [x, z] of [[-11.2, -13], [11.2, 13], [-11.2, 23], [11.2, -23]]) {
     const seat = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.18, 0.55), bench);

@@ -1,5 +1,4 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
-import { loadModel } from "../assets/modelLoader.js";
 
 const PLAYER_RADIUS = 0.42;
 const WALK_SPEED = 3.3;
@@ -22,22 +21,7 @@ export class PlayerController {
   }
 
   createModel() {
-    const url = new URL("../../assets/models/player.glb", import.meta.url);
-    loadModel(url.href).then((model) => {
-      model.name = "PedestrianArt";
-      model.traverse((object) => {
-        if (object.isMesh) object.castShadow = object.receiveShadow = true;
-      });
-      this.group.add(model);
-      this.torso = model.getObjectByName("TorsoNeckHead");
-      this.leftLeg = model.getObjectByName("LeftLegPivot");
-      this.rightLeg = model.getObjectByName("RightLegPivot");
-      this.leftArm = model.getObjectByName("LeftArmPivot");
-      this.rightArm = model.getObjectByName("RightArmPivot");
-    }).catch((error) => {
-      console.error("Could not load original pedestrian model; using fallback.", error);
-      this.createFallbackModel();
-    });
+    this.createFallbackModel();
   }
 
   createFallbackModel() {
