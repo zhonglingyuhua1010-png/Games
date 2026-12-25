@@ -24,12 +24,11 @@ export class Game {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.12;
+    this.renderer.toneMapping = THREE.NoToneMapping;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color("#91c9ce");
-    this.scene.fog = new THREE.Fog("#91c9ce", 85, 205);
+    this.scene.background = new THREE.Color("#91b9b8");
+    this.scene.fog = new THREE.Fog("#91b9b8", 92, 190);
     this.camera = new THREE.PerspectiveCamera(62, 1, 0.1, 230);
 
     this.world = createWorld(this.scene);

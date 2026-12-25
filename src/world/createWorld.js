@@ -1,32 +1,47 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
 import { region01 } from "./region01.js";
 
-const material = (color, roughness = 1) => new THREE.MeshStandardMaterial({ color, roughness, flatShading: true });
+const material = (color) => new THREE.MeshLambertMaterial({ color });
 const boxGeometry = new THREE.BoxGeometry(1, 1, 1);
 const windowGeometry = new THREE.BoxGeometry(0.94, 1.15, 0.13);
 const windowFrameGeometry = new THREE.BoxGeometry(1.12, 1.34, 0.16);
 
-function makeStuccoTexture(seed) {
+function makeStuccoTexture(seed, width, height) {
   const canvas = document.createElement("canvas");
   canvas.width = 128;
   canvas.height = 128;
   const context = canvas.getContext("2d");
-  context.fillStyle = "#e8d8ba";
+  context.fillStyle = "#f4eee2";
   context.fillRect(0, 0, 128, 128);
   let state = seed + 1;
-  for (let i = 0; i < 900; i++) {
+  for (let i = 0; i < 1150; i++) {
     state = (state * 1664525 + 1013904223) >>> 0;
-    const lightness = 118 + (state % 42);
-    const alpha = 0.035 + ((state >>> 8) % 12) / 100;
-    context.fillStyle = `rgba(${lightness + 35},${lightness + 20},${lightness},${alpha})`;
+    const lightness = 175 + (state % 75);
+    const alpha = 0.035 + ((state >>> 8) % 10) / 100;
+    context.fillStyle = `rgba(${lightness},${lightness},${lightness},${alpha})`;
     const x = state % 128;
     const y = (state >>> 16) % 128;
-    context.fillRect(x, y, 1 + (state % 5), 1 + ((state >>> 4) % 3));
+    context.fillRect(x, y, 1 + (state % 4), 1 + ((state >>> 4) % 3));
   }
+  context.fillStyle = "rgba(132, 103, 76, 0.11)";
+  for (let i = 0; i < 7; i++) {
+    const x = (seed * 19 + i * 31) % 128;
+    context.fillRect(x, 0, 1 + (i % 2), 128);
+  }
+  context.strokeStyle = "rgba(117, 91, 72, 0.16)";
+  context.lineWidth = 1;
+  context.beginPath();
+  context.moveTo(13 + seed % 29, 0);
+  context.lineTo(15 + seed % 29, 39);
+  context.lineTo(12 + seed % 29, 41);
+  context.lineTo(16 + seed % 29, 78);
+  context.stroke();
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(2, 2);
+  texture.repeat.set(Math.max(1, width / 4.5), Math.max(1, height / 3.5));
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
   return texture;
 }
 
@@ -34,24 +49,145 @@ function makeAsphaltTexture() {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 128;
   const context = canvas.getContext("2d");
-  context.fillStyle = "#55595a";
+  context.fillStyle = "#575754";
   context.fillRect(0, 0, 128, 128);
   let seed = 41;
-  for (let i = 0; i < 1500; i++) {
+  for (let i = 0; i < 1900; i++) {
     seed = (seed * 1664525 + 1013904223) >>> 0;
-    const shade = 55 + (seed % 65);
-    context.fillStyle = `rgba(${shade},${shade},${shade},0.12)`;
-    context.fillRect(seed % 128, (seed >>> 16) % 128, 1 + (seed % 2), 1);
+    const shade = 68 + (seed % 58);
+    context.fillStyle = `rgba(${shade},${shade},${shade},0.2)`;
+    context.fillRect(seed % 128, (seed >>> 16) % 128, 1 + (seed % 3), 1 + (seed % 2));
   }
+  context.strokeStyle = "rgba(32, 32, 31, 0.34)";
+  context.lineWidth = 1;
+  context.beginPath();
+  context.moveTo(17, 8);
+  context.lineTo(20, 17);
+  context.lineTo(15, 25);
+  context.moveTo(92, 54);
+  context.lineTo(88, 63);
+  context.lineTo(94, 72);
+  context.moveTo(48, 101);
+  context.lineTo(54, 108);
+  context.stroke();
+  context.fillStyle = "rgba(35, 35, 34, 0.16)";
+  context.fillRect(4, 38, 27, 8);
+  context.fillRect(77, 117, 34, 6);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.repeat.set(8, 24);
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  return texture;
+}
+
+function makeConcreteTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#c5b89f";
+  context.fillRect(0, 0, 64, 64);
+  let seed = 907;
+  for (let i = 0; i < 260; i++) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const tone = 105 + (seed % 90);
+    context.fillStyle = `rgba(${tone},${tone},${tone},0.16)`;
+    context.fillRect(seed % 64, (seed >>> 16) % 64, 1 + (seed % 3), 1 + (seed % 2));
+  }
+  context.strokeStyle = "rgba(91, 82, 67, 0.19)";
+  context.lineWidth = 1;
+  context.strokeRect(0.5, 0.5, 63, 63);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(8, 24);
+  texture.magFilter = THREE.NearestFilter;
+  return texture;
+}
+
+function makeGroundTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#8c8a6c";
+  context.fillRect(0, 0, 128, 128);
+  let seed = 1201;
+  for (let i = 0; i < 720; i++) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const palette = ["#9a956f", "#777d5d", "#b09c72", "#686f58", "#a38d69"];
+    context.globalAlpha = 0.2 + ((seed >>> 8) % 35) / 100;
+    context.fillStyle = palette[seed % palette.length];
+    context.fillRect(seed % 128, (seed >>> 16) % 128, 1 + (seed % 3), 1 + ((seed >>> 3) % 2));
+  }
+  context.globalAlpha = 1;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(8, 8);
+  texture.magFilter = THREE.NearestFilter;
+  return texture;
+}
+
+function makeWornPaintTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 32;
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#f4eee0";
+  context.fillRect(0, 0, 64, 32);
+  let seed = 271;
+  for (let i = 0; i < 110; i++) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    context.clearRect(seed % 64, (seed >>> 16) % 32, 1 + (seed % 4), 1 + (seed % 2));
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.magFilter = THREE.NearestFilter;
+  return texture;
+}
+
+function makeSignTexture(label, accent) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 32;
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#e7d6b7";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = accent;
+  context.fillRect(0, 0, canvas.width, 4);
+  context.fillRect(0, canvas.height - 4, canvas.width, 4);
+  context.fillStyle = "#593b33";
+  context.font = "bold 18px Arial";
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText(label, canvas.width / 2, canvas.height / 2 + 1, 116);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  return texture;
+}
+
+function makeAwningTexture(accent) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 32;
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#ead8b8";
+  context.fillRect(0, 0, 64, 32);
+  context.fillStyle = accent;
+  for (let x = 0; x < 64; x += 16) context.fillRect(x, 0, 8, 32);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.repeat.set(3, 1);
+  texture.magFilter = THREE.NearestFilter;
   return texture;
 }
 
 function box(parent, name, size, position, color, options = {}) {
-  const mesh = new THREE.Mesh(boxGeometry, material(color));
+  const mesh = new THREE.Mesh(boxGeometry, options.material ?? material(color));
   mesh.name = name;
   mesh.scale.set(...size);
   mesh.position.set(...position);
@@ -80,19 +216,18 @@ function addFacadeWindow(building, x, y, z, scale = 1, rotation = 0) {
 }
 
 const facadeTrim = material("#f1dfbd");
-const windowGlass = new THREE.MeshStandardMaterial({ color: "#5e9299", roughness: 0.35, metalness: 0.12 });
-const balconyMetal = material("#53686a", 0.62);
-const groundGlass = new THREE.MeshStandardMaterial({ color: "#557c7d", roughness: 0.28, metalness: 0.08 });
+const windowGlass = new THREE.MeshLambertMaterial({ color: "#547980" });
+const balconyMetal = material("#53686a");
+const groundGlass = new THREE.MeshLambertMaterial({ color: "#668588" });
 
 function addBuilding(group, colliders, lot, palette, styleIndex) {
   const { x, z, width, depth, height } = lot;
   const building = new THREE.Group();
   building.position.set(x, 0, z);
   group.add(building);
-  const stucco = new THREE.MeshStandardMaterial({
+  const stucco = new THREE.MeshLambertMaterial({
     color: palette[styleIndex % palette.length],
-    map: makeStuccoTexture(styleIndex),
-    roughness: 0.94,
+    map: makeStuccoTexture(styleIndex, width, height),
   });
   const body = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), stucco);
   body.name = "stucco-building";
@@ -119,28 +254,50 @@ function addBuilding(group, colliders, lot, palette, styleIndex) {
       const wx = -width / 2 + ((col + 1) * width) / (windowsAcross + 1);
       addFacadeWindow(building, wx, y, depth / 2 + 0.08, height > 13 ? 1 : 0.85);
       if (row === 0 && lot.style === "hotel") {
+        const balconyFloor = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.12, 0.62), facadeTrim);
+        balconyFloor.position.set(wx, y - 0.72, depth / 2 + 0.34);
+        building.add(balconyFloor);
         const rail = new THREE.Mesh(new THREE.BoxGeometry(1.13, 0.09, 0.1), balconyMetal);
-        rail.position.set(wx, y - 0.38, depth / 2 + 0.34);
+        rail.position.set(wx, y - 0.34, depth / 2 + 0.6);
         building.add(rail);
         for (const side of [-0.5, 0.5]) {
           const post = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.36, 0.07), balconyMetal);
-          post.position.set(wx + side, y - 0.52, depth / 2 + 0.34);
+          post.position.set(wx + side, y - 0.52, depth / 2 + 0.6);
           building.add(post);
+        }
+        for (let railPost = -2; railPost <= 2; railPost++) {
+          const baluster = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.27, 0.04), balconyMetal);
+          baluster.position.set(wx + railPost * 0.19, y - 0.51, depth / 2 + 0.6);
+          building.add(baluster);
         }
       }
     }
   }
 
   if (isShop) {
+    const accent = styleIndex % 2 ? "#b95849" : "#54797a";
     const storefrontWidth = width * 0.68;
     const storefront = new THREE.Mesh(new THREE.BoxGeometry(storefrontWidth, 2.05, 0.1), groundGlass);
     storefront.position.set(-width * 0.05, 1.53, depth / 2 + 0.12);
     building.add(storefront);
     box(building, "shop-door", [0.92, 2.15, 0.24], [width * 0.33, 1.08, depth / 2 + 0.15], "#524b42");
     box(building, "shop-door-glass", [0.63, 1.45, 0.08], [width * 0.33, 1.32, depth / 2 + 0.29], "#83a8a2");
-    box(building, "shop-awning", [Math.min(width * 0.82, 6), 0.24, 1.08], [-width * 0.05, 2.66, depth / 2 + 0.56], styleIndex % 2 ? "#d9785f" : "#dfb052");
-    box(building, "shop-sign", [Math.min(width * 0.68, 4.8), 0.48, 0.12], [-width * 0.05, 3.12, depth / 2 + 0.16], "#f2dfb6");
-    box(building, "shop-sign-lettering", [Math.min(width * 0.4, 2.4), 0.1, 0.04], [-width * 0.05, 3.12, depth / 2 + 0.24], "#d16d50", { castShadow: false });
+    const awning = new THREE.Mesh(
+      new THREE.BoxGeometry(Math.min(width * 0.82, 6), 0.24, 1.08),
+      new THREE.MeshLambertMaterial({ map: makeAwningTexture(accent) }),
+    );
+    awning.name = "striped-shop-awning";
+    awning.position.set(-width * 0.05, 2.66, depth / 2 + 0.56);
+    building.add(awning);
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(Math.min(width * 0.68, 4.8), 0.48),
+      new THREE.MeshBasicMaterial({
+        map: makeSignTexture(lot.sign ?? ["LA PALMA CAFE", "BAY MARKET", "MOTEL PALMA"][styleIndex % 3], accent),
+      }),
+    );
+    sign.name = "original-shop-sign";
+    sign.position.set(-width * 0.05, 3.12, depth / 2 + 0.24);
+    building.add(sign);
   }
 
   const sideWindowCount = Math.max(1, Math.floor(depth / 3));
@@ -163,24 +320,34 @@ function addPalmInstances(group) {
   const trunkMaterial = material("#a9784e");
   const positions = [];
   const indices = [];
-  const leafSteps = 8;
-  for (let step = 0; step <= leafSteps; step++) {
-    const t = step / leafSteps;
-    const halfWidth = Math.sin(t * Math.PI) * 0.36;
-    const z = t * 3.9;
-    const y = -t * t * 1.5;
-    positions.push(-halfWidth, y, z, 0, y + 0.035, z, halfWidth, y, z);
-    if (step < leafSteps) {
-      const start = step * 3;
-      indices.push(start, start + 3, start + 1, start + 1, start + 3, start + 4);
-      indices.push(start + 1, start + 4, start + 2, start + 2, start + 4, start + 5);
+  const rachisSteps = 10;
+  for (let step = 0; step <= rachisSteps; step++) {
+    const t = step / rachisSteps;
+    const z = t * 3.8;
+    const y = -t * t * 1.25;
+    const vertex = positions.length / 3;
+    positions.push(-0.035, y, z, 0.035, y, z);
+    if (step < rachisSteps) {
+      indices.push(vertex, vertex + 2, vertex + 1, vertex + 1, vertex + 2, vertex + 3);
+    }
+
+    if (step === 0 || step === rachisSteps) continue;
+    const leafletLength = Math.sin(t * Math.PI) * 1.05;
+    for (const side of [-1, 1]) {
+      const base = positions.length / 3;
+      positions.push(
+        0, y, z,
+        side * leafletLength * 0.72, y - 0.2, z + 0.16,
+        side * leafletLength, y - 0.52, z + 0.38,
+      );
+      indices.push(base, base + 1, base + 2);
     }
   }
   const leafGeometry = new THREE.BufferGeometry();
   leafGeometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   leafGeometry.setIndex(indices);
   leafGeometry.computeVertexNormals();
-  const leafMaterial = material("#417d59");
+  const leafMaterial = new THREE.MeshLambertMaterial({ color: "#416447", side: THREE.DoubleSide });
   const trunk = new THREE.InstancedMesh(trunkGeometry, trunkMaterial, region01.palms.length);
   const fronds = new THREE.InstancedMesh(leafGeometry, leafMaterial, region01.palms.length * 6);
   const dummy = new THREE.Object3D();
@@ -207,18 +374,30 @@ function addPalmInstances(group) {
 }
 
 function addRoadMarkings(group, roads) {
-  const paint = material("#e8d6a5");
+  const paint = new THREE.MeshLambertMaterial({ color: "#eee2bf", map: makeWornPaintTexture(), transparent: true });
+  const centerPaint = new THREE.MeshLambertMaterial({ color: "#d0a45f", map: makeWornPaintTexture(), transparent: true });
   for (const road of roads) {
     const alongZ = road.axis === "z";
     const count = Math.floor((road.length - 16) / 8);
     for (let i = 0; i < count; i++) {
       const offset = -road.length / 2 + 8 + i * 8;
-      const dash = new THREE.Mesh(
-        alongZ ? new THREE.BoxGeometry(0.14, 0.025, 2.8) : new THREE.BoxGeometry(2.8, 0.025, 0.14),
-        paint,
+      for (const laneOffset of [-3.1, 3.1]) {
+        const divider = new THREE.Mesh(
+          alongZ ? new THREE.BoxGeometry(0.12, 0.018, 2.4) : new THREE.BoxGeometry(2.4, 0.018, 0.12),
+          paint,
+        );
+        divider.position.set(road.x + (alongZ ? laneOffset : offset), 0.067, road.z + (alongZ ? offset : laneOffset));
+        group.add(divider);
+      }
+    }
+
+    for (const centerOffset of [-0.12, 0.12]) {
+      const centerLine = new THREE.Mesh(
+        alongZ ? new THREE.BoxGeometry(0.075, 0.018, road.length - 16) : new THREE.BoxGeometry(road.length - 16, 0.018, 0.075),
+        centerPaint,
       );
-      dash.position.set(road.x + (alongZ ? 0 : offset), 0.035, road.z + (alongZ ? offset : 0));
-      group.add(dash);
+      centerLine.position.set(road.x + (alongZ ? centerOffset : 0), 0.067, road.z + (alongZ ? 0 : centerOffset));
+      group.add(centerLine);
     }
   }
 }
@@ -228,25 +407,29 @@ export function createWorld(scene) {
   scene.add(world);
   const colliders = [];
 
-  const hemi = new THREE.HemisphereLight("#d9f2ed", "#b07855", 2.15);
+  const hemi = new THREE.HemisphereLight("#c9e2dd", "#92785f", 0.85);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight("#fff0cf", 3.2);
-  sun.position.set(-28, 48, 22);
+  const sun = new THREE.DirectionalLight("#ffe0ad", 1.3);
+  sun.position.set(-32, 38, 18);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(768, 768);
+  sun.shadow.bias = -0.00025;
+  sun.shadow.radius = 3;
   sun.shadow.camera.left = -48;
   sun.shadow.camera.right = 48;
   sun.shadow.camera.top = 48;
   sun.shadow.camera.bottom = -48;
   scene.add(sun);
 
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), material("#b2ad7b"));
+  const groundMaterial = new THREE.MeshLambertMaterial({ color: "#e5ddc8", map: makeGroundTexture() });
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), groundMaterial);
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.06;
   ground.receiveShadow = true;
   world.add(ground);
 
-  const asphalt = new THREE.MeshStandardMaterial({ color: "#bcbab3", map: makeAsphaltTexture(), roughness: 0.98 });
+  const asphalt = new THREE.MeshLambertMaterial({ color: "#d2cdc0", map: makeAsphaltTexture() });
+  const concrete = new THREE.MeshLambertMaterial({ color: "#ded3bd", map: makeConcreteTexture() });
   const roadMapData = [];
   for (const road of region01.roads) {
     const alongZ = road.axis === "z";
@@ -261,18 +444,18 @@ export function createWorld(scene) {
     for (const side of [-1, 1]) {
       if (alongZ) {
         const x = road.x + side * (road.width / 2 + 2.7 + 0.17);
-        box(world, "paved-sidewalk", [5.4, 0.12, road.length - 10], [x, 0.035, road.z], "#cdb997", { castShadow: false });
+        box(world, "paved-sidewalk", [5.4, 0.12, road.length - 10], [x, 0.035, road.z], "#cdb997", { castShadow: false, material: concrete });
         box(world, "raised-curb", [0.34, 0.2, road.length - 10], [road.x + side * (road.width / 2 + 0.17), 0.13, road.z], "#eee0c6", { castShadow: false });
       } else {
         const z = road.z + side * (road.width / 2 + 2.7 + 0.17);
-        box(world, "paved-sidewalk", [road.length - 10, 0.12, 5.4], [road.x, 0.035, z], "#cdb997", { castShadow: false });
+        box(world, "paved-sidewalk", [road.length - 10, 0.12, 5.4], [road.x, 0.035, z], "#cdb997", { castShadow: false, material: concrete });
         box(world, "raised-curb", [road.length - 10, 0.2, 0.34], [road.x, 0.13, road.z + side * (road.width / 2 + 0.17)], "#eee0c6", { castShadow: false });
       }
     }
   }
   addRoadMarkings(world, region01.roads);
 
-  const palette = ["#dc9873", "#e7c68e", "#8ea99a", "#c77b69", "#d9d3bb", "#88a6ac"];
+  const palette = ["#bd7963", "#d5b67e", "#8caaa0", "#a96859", "#c7bca3", "#75949a"];
   const blocks = region01.blocks.map(({ x, z, width, depth }) => [x, z, width, depth]);
   region01.blocks.forEach((lot, i) => addBuilding(world, colliders, lot, palette, i));
 
