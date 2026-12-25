@@ -1,4 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
+import { getPitchPositionOffset, updatePitchFromMouse } from "./pitchMath.mjs";
 
 function segmentBoxHit(start, end, box, padding) {
   const min = [box.minX - padding, (box.minY ?? 0) - padding, box.minZ - padding];
@@ -39,7 +40,7 @@ export class FollowCamera {
 
   rotate(movementX, movementY, sensitivity) {
     this.yaw -= movementX * sensitivity * 0.0025;
-    this.pitch = THREE.MathUtils.clamp(this.pitch + movementY * sensitivity * 0.002, -0.35, 0.8);
+    this.pitch = updatePitchFromMouse(this.pitch, movementY, sensitivity);
   }
 
   snapTo(playerPosition, playerYaw) {
@@ -53,7 +54,11 @@ export class FollowCamera {
 
   desiredPosition(playerPosition) {
     const horizontal = Math.cos(this.pitch) * this.distance;
-    this.offset.set(Math.sin(this.yaw) * horizontal, Math.sin(this.pitch) * this.distance + 1.2, Math.cos(this.yaw) * horizontal);
+    this.offset.set(
+      Math.sin(this.yaw) * horizontal,
+      getPitchPositionOffset(this.pitch, this.distance) + 1.2,
+      Math.cos(this.yaw) * horizontal,
+    );
     return new THREE.Vector3(playerPosition.x + this.offset.x, playerPosition.y + this.offset.y, playerPosition.z + this.offset.z);
   }
 
