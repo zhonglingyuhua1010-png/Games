@@ -11,7 +11,11 @@ export class Game {
     this.started = false;
     this.lastTime = 0;
     this.sensitivity = 0.5;
-    this.clock = new THREE.Clock();
+    this.frameLimit = this.loadFrameLimit();
+    this.lastUpdateTime = 0;
+    this.lastRenderTime = -Infinity;
+    this.fpsFrameCount = 0;
+    this.fpsSampleTime = 0;
   }
 
   initialize() {
@@ -35,7 +39,26 @@ export class Game {
     this.bindInput();
     this.resize();
     window.addEventListener("resize", () => this.resize());
-    this.renderer.setAnimationLoop((time) => this.frame(time));
+    this.lastUpdateTime = performance.now();
+    this.fpsSampleTime = this.lastUpdateTime;
+    this.syncFrameLimitControl();
+    requestAnimationFrame((time) => this.frame(time));
+  }
+
+  loadFrameLimit() {
+    const saved = localStorage.getItem("graphics.frameLimit");
+    return saved === null || ["30", "60", "120", "144", "unlimited"].includes(saved) ? (saved ?? "unlimited") : "unlimited";
+  }
+
+  syncFrameLimitControl() {
+    const control = document.querySelector("#frame-rate");
+    if (control) control.value = this.frameLimit;
+  }
+
+  setFrameLimit(value) {
+    if (!["30", "60", "120", "144", "unlimited"].includes(value)) return;
+    this.frameLimit = value;
+    localStorage.setItem("graphics.frameLimit", value);
   }
 
   bindInput() {
@@ -71,7 +94,7 @@ export class Game {
     this.running = true;
     this.hud.showGame();
     this.canvas.requestPointerLock?.();
-    this.clock.getDelta();
+    this.lastUpdateTime = performance.now();
   }
 
   pause() {
@@ -84,7 +107,7 @@ export class Game {
     this.running = true;
     this.hud.showGame();
     this.canvas.requestPointerLock?.();
-    this.clock.getDelta();
+    this.lastUpdateTime = performance.now();
   }
 
   returnToMenu() {
@@ -106,7 +129,17 @@ export class Game {
   }
 
   frame(time) {
-    const delta = Math.min(this.clock.getDelta(), 0.05);
+    requestAnimationFrame((nextTime) => this.frame(nextTime));
+
+    const interval = this.frameLimit === "unlimited" ? 0 : 1000 / Number(this.frameLimit);
+    if (interval > 0 && time - this.lastRenderTime + 0.1 < interval) return;
+
+    const delta = this.running
+      ? Math.min(Math.max((time - this.lastUpdateTime) / 1000, 0), 0.1)
+      : 0;
+    this.lastUpdateTime = time;
+    this.lastRenderTime = time;
+
     if (this.running) {
       this.player.update(delta, this.keys, this.followCamera.yaw);
       this.followCamera.update(this.player.position, this.player.yaw, delta);
@@ -114,9 +147,13 @@ export class Game {
       this.hud.updateMinimap(this.player.position, this.player.yaw, this.world.mapData);
     }
     this.renderer.render(this.scene, this.camera);
-    if (time - this.lastTime > 400) {
-      this.hud.setFPS(Math.round(1 / Math.max(delta, 0.001)));
-      this.lastTime = time;
+
+    this.fpsFrameCount++;
+    if (time - this.fpsSampleTime >= 500) {
+      const measuredFps = Math.round((this.fpsFrameCount * 1000) / (time - this.fpsSampleTime));
+      this.hud.setFPS(measuredFps);
+      this.fpsFrameCount = 0;
+      this.fpsSampleTime = time;
     }
   }
 }

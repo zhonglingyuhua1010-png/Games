@@ -58,6 +58,17 @@
             <span>跟随镜头距离</span><output id="camera-distance-value">7</output>
             <input id="camera-distance" type="range" min="5" max="11" step="1" value="7" />
           </label>
+          <label class="setting-row frame-rate-row" for="frame-rate">
+            <span>帧率上限</span>
+            <select id="frame-rate" name="frame-rate">
+              <option value="30">30 FPS</option>
+              <option value="60">60 FPS</option>
+              <option value="120">120 FPS</option>
+              <option value="144">144 FPS</option>
+              <option value="unlimited">不限制（最高可用刷新率）</option>
+            </select>
+          </label>
+          <p class="vsync-note">画面同步由浏览器控制</p>
           <button id="settings-back-button" class="primary-button">返回 <span>→</span></button>
         </div>
       </section>

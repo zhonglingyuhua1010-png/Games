@@ -22,5 +22,8 @@ document.querySelector("#camera-distance").addEventListener("input", (event) => 
   document.querySelector("#camera-distance-value").value = String(value);
   game.setCameraDistance(value);
 });
+document.querySelector("#frame-rate").addEventListener("change", (event) => {
+  game.setFrameLimit(event.target.value);
+});
 
 game.initialize();

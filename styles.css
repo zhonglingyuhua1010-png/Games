@@ -59,6 +59,8 @@ kbd { display: inline-grid; min-width: 17px; height: 17px; margin-right: 2px; pa
 .setting-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; margin: 24px 0; color: #dbe3dc; font-size: 13px; }
 .setting-row output { color: #f2b34c; font-size: 11px; }
 .setting-row input { grid-column: 1 / -1; width: 100%; accent-color: #f2b34c; }
+.frame-rate-row select { grid-column: 1 / -1; width: 100%; padding: 9px 10px; border: 1px solid #4f6768; border-radius: 0; background: #102127; color: #f7f2e7; }
+.vsync-note { margin: -10px 0 0; color: #98aaa5; font-family: "Courier New", monospace; font-size: 10px; }
 .toast { position: absolute; left: 50%; bottom: 90px; padding: 10px 16px; background: #14282bdc; color: #f2e9d4; font-family: "Courier New", monospace; font-size: 11px; transform: translateX(-50%); }
 
 @media (max-width: 560px) {
