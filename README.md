@@ -24,12 +24,29 @@ python3 -m http.server 8000
 
 设置菜单可调整鼠标灵敏度和跟随镜头距离。`region01` 是当前美术样板：使用程序生成的低分辨率灰泥、柏油、混凝土和地表纹理，搭配复古店面、阳台、棕榈与暖色日光；没有引入外部受版权保护素材。测试街区包含道路、建筑、行道棕榈、碰撞和小地图；车辆、完整地图流式加载等尚未实现。
 
+美术样板包含独立 UV 贴图 GLB：酒店、平房住宅、商铺、棕榈树、行人、路灯、人行道和路缘石位于 `assets/models/`；共享低分辨率贴图位于 `assets/textures/`。可用 `python3 tools/build_art_assets.py` 从原创生成脚本重建。模型加载失败时会保留场景/人物备用模型。Three.js 与同版本 GLTFLoader 由 CDN 加载，因此发布与试玩需要网络连接。
+
 ## 文件结构
 
 ```text
 index.html
 styles.css
+assets/
+  models/
+    curb.glb
+    hotel.glb
+    house.glb
+    palm.glb
+    player.glb
+    shop.glb
+    sidewalk.glb
+    streetlight.glb
+  textures/
+    character_uv_atlas.png
+    coastal_uv_atlas.png
+    road_surface.png
 src/
+  assets/modelLoader.js
   main.js
   game/Game.js
   world/createWorld.js
@@ -37,6 +54,7 @@ src/
   player/PlayerController.js
   camera/FollowCamera.js
   ui/HUD.js
+tools/build_art_assets.py
 ```
 
 场景、玩家控制、镜头和界面分别放在独立模块中，便于继续替换或扩展。

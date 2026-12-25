@@ -1,4 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
+import { loadModel } from "../assets/modelLoader.js";
 
 const PLAYER_RADIUS = 0.42;
 const WALK_SPEED = 3.3;
@@ -21,6 +22,25 @@ export class PlayerController {
   }
 
   createModel() {
+    const url = new URL("../../assets/models/player.glb", import.meta.url);
+    loadModel(url.href).then((model) => {
+      model.name = "PedestrianArt";
+      model.traverse((object) => {
+        if (object.isMesh) object.castShadow = object.receiveShadow = true;
+      });
+      this.group.add(model);
+      this.torso = model.getObjectByName("TorsoNeckHead");
+      this.leftLeg = model.getObjectByName("LeftLegPivot");
+      this.rightLeg = model.getObjectByName("RightLegPivot");
+      this.leftArm = model.getObjectByName("LeftArmPivot");
+      this.rightArm = model.getObjectByName("RightArmPivot");
+    }).catch((error) => {
+      console.error("Could not load original pedestrian model; using fallback.", error);
+      this.createFallbackModel();
+    });
+  }
+
+  createFallbackModel() {
     const shirt = new THREE.MeshStandardMaterial({ color: "#e5aa54", flatShading: true });
     const pants = new THREE.MeshStandardMaterial({ color: "#405c61", flatShading: true });
     const skin = new THREE.MeshStandardMaterial({ color: "#b87855", flatShading: true });
@@ -119,11 +139,11 @@ export class PlayerController {
     this.group.rotation.y = this.facingYaw;
     const gait = this.onGround ? Math.min(1, horizontalSpeed / RUN_SPEED) : 0.12;
     const swing = Math.sin(this.walkTime) * gait * 0.62;
-    this.leftLeg.rotation.x = swing;
-    this.rightLeg.rotation.x = -swing;
-    this.leftArm.rotation.x = -swing * 0.68 - (this.onGround ? 0 : -0.35);
-    this.rightArm.rotation.x = swing * 0.68 - (this.onGround ? 0 : -0.35);
-    this.torso.rotation.x = this.onGround ? 0 : -0.08;
+    if (this.leftLeg) this.leftLeg.rotation.x = swing;
+    if (this.rightLeg) this.rightLeg.rotation.x = -swing;
+    if (this.leftArm) this.leftArm.rotation.x = -swing * 0.68 - (this.onGround ? 0 : -0.35);
+    if (this.rightArm) this.rightArm.rotation.x = swing * 0.68 - (this.onGround ? 0 : -0.35);
+    if (this.torso) this.torso.rotation.x = this.onGround ? 0 : -0.08;
   }
 
   collides(x, z) {
