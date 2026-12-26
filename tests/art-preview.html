@@ -3,158 +3,163 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Vice-Dale 资源材质检查</title>
+    <link rel="icon" href="data:,">
+    <title>Vice-Dale 原创美术样板街区</title>
     <style>
-      html, body { margin: 0; height: 100%; overflow: hidden; background: #d7d2c4; color: #24231f; font: 14px sans-serif; }
-      #status { position: fixed; z-index: 1; inset: 12px auto auto 12px; max-width: min(620px, calc(100vw - 48px)); padding: 10px 14px; background: #fffdf0e8; border: 1px solid #827a68; }
-      #viewport { display: block; width: 100%; height: 100%; }
-      .error { color: #9c241b; }
+      html,body { margin:0; width:100%; height:100%; overflow:hidden; }
+      body { font-family:Arial,"Microsoft YaHei",sans-serif; background:#9eb4b2; color:#f7f1df; }
+      #viewport { width:100%; height:100%; display:block; }
+      #status {
+        position:fixed; z-index:10; left:16px; top:16px; max-width:min(620px,calc(100vw - 32px));
+        padding:10px 14px; background:rgba(18,28,31,.86); border:1px solid rgba(255,246,210,.35);
+        border-radius:4px; line-height:1.45; font-size:14px;
+      }
+      #status strong { color:#ffe3a6; }
+      #controls {
+        position:fixed; z-index:10; right:16px; bottom:16px;
+        display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;
+      }
+      #controls button {
+        border:1px solid rgba(255,246,210,.45); background:rgba(18,28,31,.82);
+        color:#fff5d5; border-radius:3px; padding:8px 10px; cursor:pointer;
+      }
+      #controls button:hover { background:rgba(60,79,76,.92); }
+      .error { color:#ffb0a5; }
     </style>
     <script type="importmap">
       {
         "imports": {
-          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+          "three": "../vendor/three/build/three.module.js",
+          "three/addons/": "../vendor/three/examples/jsm/"
         }
       }
     </script>
   </head>
   <body>
-    <div id="status">正在加载原创 GLB 模型和 PNG 贴图……</div>
     <canvas id="viewport"></canvas>
+    <div id="status"><strong>原创美术样板街区</strong><br>加载人物、酒店、住宅、商铺、道路与棕榈树……</div>
+    <div id="controls" aria-label="预览视角">
+      <button data-view="street">街道视角</button>
+      <button data-view="hotel">酒店</button>
+      <button data-view="house">住宅</button>
+      <button data-view="shop">商铺</button>
+      <button data-view="palm">棕榈</button>
+      <button data-view="person">人物</button>
+      <button data-view="overview">俯瞰全景</button>
+    </div>
     <script type="module">
       import * as THREE from "three";
       import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
       const canvas = document.querySelector("#viewport");
       const status = document.querySelector("#status");
-      const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color("#b9c9c7");
-      const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-      camera.position.set(0, 15, 23);
-      camera.lookAt(0, 1, 0);
-      scene.add(new THREE.HemisphereLight("#e3eff0", "#70624e", 2));
-      const sun = new THREE.DirectionalLight("#fff0cf", 3);
-      sun.position.set(-8, 14, 9);
+      scene.background = new THREE.Color("#93afb1");
+      scene.fog = new THREE.Fog("#93afb1", 32, 78);
+
+      const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 180);
+      camera.position.set(18, 10, 24);
+      const controls = new OrbitControls(camera, canvas);
+      controls.enableDamping = false;
+      controls.minDistance = 3;
+      controls.maxDistance = 70;
+      controls.maxPolarAngle = Math.PI * 0.48;
+      controls.target.set(0, 3, 0);
+
+      scene.add(new THREE.HemisphereLight("#d9edf0", "#6e6250", 1.8));
+      const sun = new THREE.DirectionalLight("#fff0bd", 3.0);
+      sun.position.set(-18, 32, 16);
       sun.castShadow = true;
+      sun.shadow.mapSize.set(1024, 1024);
+      sun.shadow.camera.left = -28;
+      sun.shadow.camera.right = 28;
+      sun.shadow.camera.top = 28;
+      sun.shadow.camera.bottom = -28;
       scene.add(sun);
 
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(100, 100),
+        new THREE.MeshLambertMaterial({ color: "#8da16f" }),
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -0.08;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
       const loader = new GLTFLoader();
-      const assets = [
-        ["行人", "../assets/models/player.glb"],
-        ["复古酒店", "../assets/models/hotel.glb"],
-        ["住宅", "../assets/models/house.glb"],
-        ["街边商铺", "../assets/models/shop.glb"],
-        ["棕榈树", "../assets/models/palm.glb"],
-        ["路灯", "../assets/models/streetlight.glb"],
-        ["人行道", "../assets/models/sidewalk.glb"],
-        ["路缘石", "../assets/models/curb.glb"],
+      const base = "../assets/art-sample/models/";
+      const placements = [
+        { name: "人物", file: "sample_player.glb", position: [0, 0, 8], scale: 1.15 },
+        { name: "酒店", file: "sample_hotel.glb", position: [-10, 0, -5], scale: 0.72 },
+        { name: "住宅", file: "sample_house.glb", position: [9, 0, -7], scale: 0.78 },
+        { name: "商铺", file: "sample_shop.glb", position: [0, 0, -6], scale: 0.82 },
+        { name: "道路", file: "sample_road.glb", position: [0, 0, 0], scale: 1 },
       ];
-      const columns = 4;
-      const spacing = 5.2;
+      const palmPositions = [[-7, 0, 4], [7, 0, 4]];
       const failures = [];
-      let completed = 0;
+      let loaded = 0;
+      const total = placements.length + palmPositions.length;
 
-      function labelSprite(text) {
-        const labelCanvas = document.createElement("canvas");
-        labelCanvas.width = 256;
-        labelCanvas.height = 64;
-        const context = labelCanvas.getContext("2d");
-        context.fillStyle = "#fff8e6";
-        context.fillRect(0, 0, 256, 64);
-        context.fillStyle = "#302b24";
-        context.font = "bold 28px sans-serif";
-        context.textAlign = "center";
-        context.textBaseline = "middle";
-        context.fillText(text, 128, 32);
-        const texture = new THREE.CanvasTexture(labelCanvas);
-        texture.colorSpace = THREE.SRGBColorSpace;
-        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthTest: false }));
-        sprite.scale.set(2.2, 0.55, 1);
-        return sprite;
+      function finishOne() {
+        loaded += 1;
+        if (loaded !== total) return;
+        status.innerHTML = failures.length
+          ? `<strong>加载完成（有失败）</strong><br><span class="error">${failures.join("<br>")}</span>`
+          : "<strong>美术样板已加载</strong><br>拖拽旋转，滚轮缩放，或使用右侧视角按钮。";
       }
 
-      function placeObject(object, index, label, normalize = true) {
-        const column = index % columns;
-        const row = Math.floor(index / columns);
-        const x = (column - (columns - 1) / 2) * spacing;
-        const z = (row - 1) * spacing;
-        if (normalize) {
-          object.updateMatrixWorld(true);
-          const bounds = new THREE.Box3().setFromObject(object);
-          const size = bounds.getSize(new THREE.Vector3());
-          const center = bounds.getCenter(new THREE.Vector3());
-          const largest = Math.max(size.x, size.y, size.z, 0.001);
-          object.scale.multiplyScalar(3.2 / largest);
-          object.position.set(-center.x * object.scale.x, -bounds.min.y * object.scale.y, -center.z * object.scale.z);
-        }
-        object.position.x += x;
-        object.position.z += z;
-        scene.add(object);
-        const labelSpriteObject = labelSprite(label);
-        labelSpriteObject.position.set(x, 3.75, z);
-        scene.add(labelSpriteObject);
-      }
-
-      function report() {
-        completed++;
-        if (completed !== assets.length + 3) return;
-        status.textContent = failures.length
-          ? `检查完成：${completed - failures.length} 项加载成功，${failures.length} 项失败。${failures.join("；")}`
-          : `检查完成：${completed} 项模型/贴图均已加载。`;
-        status.classList.toggle("error", failures.length > 0);
-      }
-
-      assets.forEach(([name, url], index) => {
-        loader.load(url, (gltf) => {
+      function placeModel(file, name, position, scale, callback) {
+        loader.load(base + file, (gltf) => {
           const model = gltf.scene;
+          model.position.set(...position);
+          model.scale.setScalar(scale);
           model.traverse((object) => {
             if (object.isMesh) {
               object.castShadow = true;
               object.receiveShadow = true;
             }
           });
-          placeObject(model, index, name);
-          report();
+          scene.add(model);
+          if (callback) callback(model);
+          finishOne();
         }, undefined, (error) => {
-          failures.push(`${name}: ${error.message}`);
-          report();
+          failures.push(`${name}：${error.message}`);
+          finishOne();
         });
-      });
+      }
+
+      placements.forEach((item) => placeModel(item.file, item.name, item.position, item.scale));
+      palmPositions.forEach(([x, y, z]) =>
+        placeModel("sample_palm.glb", "棕榈树", [x, y, z], 0.82),
+      );
 
       const textureLoader = new THREE.TextureLoader();
-      [
-        ["路面贴图", "../assets/textures/road_surface.png"],
-        ["建筑/环境图集", "../assets/textures/coastal_uv_atlas.png"],
-        ["人物图集", "../assets/textures/character_uv_atlas.png"],
-      ].forEach(([name, url], offset) => {
-        textureLoader.load(url, (texture) => {
-          texture.colorSpace = THREE.SRGBColorSpace;
-          texture.magFilter = THREE.NearestFilter;
-          texture.minFilter = THREE.NearestFilter;
-          const material = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide });
-          const plane = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), material);
-          plane.rotation.x = -Math.PI / 2;
-          const index = assets.length + offset;
-          const column = index % columns;
-          const row = Math.floor(index / columns);
-          const x = (column - (columns - 1) / 2) * spacing;
-          const z = (row - 1) * spacing;
-          plane.position.set(x, 0, z);
-          scene.add(plane);
-          const caption = labelSprite(name);
-          caption.position.set(x, 3.75, z);
-          scene.add(caption);
-          report();
-        }, undefined, (error) => {
-          failures.push(`${name}: ${error.message}`);
-          report();
+      textureLoader.load("../assets/art-sample/textures/coastal-art-atlas.png");
+
+      const views = {
+        street: { position: [18, 8, 24], target: [0, 3, 0] },
+        hotel: { position: [-4, 7, 7], target: [-10, 5, -5] },
+        house: { position: [16, 6, 7], target: [9, 3, -7] },
+        shop: { position: [8, 5, 8], target: [0, 3, -6] },
+        palm: { position: [-1, 5, 12], target: [0, 3, 4] },
+        person: { position: [5, 3.2, 12], target: [0, 1.3, 8] },
+        overview: { position: [25, 24, 34], target: [0, 3, -2] },
+      };
+
+      document.querySelectorAll("[data-view]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const view = views[button.dataset.view];
+          camera.position.set(...view.position);
+          controls.target.set(...view.target);
+          camera.lookAt(controls.target);
+          controls.update();
         });
       });
 

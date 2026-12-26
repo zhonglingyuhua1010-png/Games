@@ -26,6 +26,8 @@ python3 -m http.server 8000
 
 美术样板包含独立 UV 贴图 GLB：酒店、平房住宅、商铺、棕榈树、行人、路灯、人行道和路缘石位于 `assets/models/`；共享低分辨率贴图位于 `assets/textures/`。可用 `python3 tools/build_art_assets.py` 从原创生成脚本重建。模型加载失败时会保留场景/人物备用模型。Three.js 与同版本 GLTFLoader 由 CDN 加载，因此发布与试玩需要网络连接。
 
+独立美术效果预览位于 `tests/art-preview.html`。它包含另一组未接入正式游戏世界的原创人物、酒店、住宅、商铺、道路与棕榈模型，可在 <http://localhost:8000/tests/art-preview.html> 中拖拽、滚轮缩放并切换视角。运行 `python3 tools/build_art_sample.py` 可重建 `assets/art-sample/` 下的独立 GLB 与 512×512 PNG 图集；这些文件不会替换正式地图坐标或人物控制系统。
+
 ## 文件结构
 
 ```text
