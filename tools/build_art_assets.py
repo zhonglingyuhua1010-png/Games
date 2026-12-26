@@ -215,7 +215,9 @@ class Geometry:
         base = len(self.positions) // 3
         for (px, py, pz), (u, v) in zip(points, uvs_px):
             self.positions.extend((px, py, pz))
-            self.uvs.extend((u / ATLAS_W, 1 - v / ATLAS_H))
+            # glTF 2.0 的 UV 原点在图像左上角，v 轴向下；PNG 行序也是自上而下，
+            # 因此 v 无需翻转（翻转会导致整张贴图上下镜像、区域错位）。
+            self.uvs.extend((u / ATLAS_W, v / ATLAS_H))
         self.indices.extend((base, base + 1, base + 2, base, base + 2, base + 3))
 
     def triangle(self, points, material):
@@ -228,7 +230,7 @@ class Geometry:
         ]
         for (px, py, pz), (u, v) in zip(points, coords):
             self.positions.extend((px, py, pz))
-            self.uvs.extend((u / ATLAS_W, 1 - v / ATLAS_H))
+            self.uvs.extend((u / ATLAS_W, v / ATLAS_H))
         self.indices.extend((base, base + 1, base + 2))
 
     def box(self, bounds, materials):

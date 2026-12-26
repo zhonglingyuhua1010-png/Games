@@ -1,5 +1,14 @@
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
+import * as THREE from "three";
+import { loadModel } from "../assets/modelLoader.js";
 import { region01 } from "./region01.js";
+
+const SAMPLE_MODEL_BASE = "assets/art-sample/models/";
+const SAMPLE_BUILDING_FILES = {
+  hotel: "sample_hotel.glb",
+  shop: "sample_shop.glb",
+  house: "sample_house.glb",
+};
+const SAMPLE_PALM_FILE = "sample_palm.glb";
 
 const material = (color) => new THREE.MeshLambertMaterial({ color });
 const boxGeometry = new THREE.BoxGeometry(1, 1, 1);
@@ -404,6 +413,57 @@ function addRoadMarkings(group, roads) {
   }
 }
 
+// 用美术样板的 GLB 模型替换程序生成的街区（加载失败时保留原模型作为回退）。
+function enableShadows(root) {
+  root.traverse((object) => {
+    if (object.isMesh) {
+      object.castShadow = true;
+      object.receiveShadow = true;
+    }
+  });
+}
+
+function swapInSampleBuildings(world, entries) {
+  const templates = new Map();
+  for (const { lot, fallback } of entries) {
+    const file = SAMPLE_BUILDING_FILES[lot.style] ?? SAMPLE_BUILDING_FILES.hotel;
+    if (!templates.has(file)) {
+      templates.set(file, loadModel(SAMPLE_MODEL_BASE + file).catch(() => null));
+    }
+    templates.get(file).then((template) => {
+      if (!template) return; // 加载失败：保留程序生成的建筑
+      const model = template.clone(true);
+      const bounds = new THREE.Box3().setFromObject(model);
+      const size = bounds.getSize(new THREE.Vector3());
+      // 非均匀缩放，使模型正好匹配地块尺寸，视觉范围与碰撞框保持一致。
+      model.scale.set(lot.width / size.x, lot.height / size.y, lot.depth / size.z);
+      model.position.set(lot.x, -bounds.min.y, lot.z);
+      enableShadows(model);
+      world.add(model);
+      fallback.visible = false;
+    });
+  }
+}
+
+function swapInSamplePalms(world, fallbackGroup) {
+  loadModel(SAMPLE_MODEL_BASE + SAMPLE_PALM_FILE)
+    .catch(() => null)
+    .then((template) => {
+      if (!template) return; // 加载失败：保留程序生成的棕榈
+      const bounds = new THREE.Box3().setFromObject(template);
+      region01.palms.forEach(({ x, z }, index) => {
+        const model = template.clone(true);
+        model.position.set(x, -bounds.min.y, z);
+        model.rotation.y = index * 1.05;
+        const scale = 0.95 + (index % 4) * 0.035;
+        model.scale.setScalar(scale);
+        enableShadows(model);
+        world.add(model);
+      });
+      fallbackGroup.visible = false;
+    });
+}
+
 export function createWorld(scene) {
   const world = new THREE.Group();
   scene.add(world);
@@ -461,13 +521,17 @@ export function createWorld(scene) {
 
   const palette = ["#bd7963", "#d5b67e", "#8caaa0", "#a96859", "#c7bca3", "#75949a"];
   const blocks = region01.blocks.map(({ x, z, width, depth }) => [x, z, width, depth]);
+  const buildingEntries = [];
   region01.blocks.forEach((lot, i) => {
     const fallback = new THREE.Group();
     world.add(fallback);
     addBuilding(fallback, colliders, lot, palette, i);
+    buildingEntries.push({ lot, fallback });
   });
+  swapInSampleBuildings(world, buildingEntries);
 
-  addPalmInstances(world);
+  const palmFallbackGroup = addPalmInstances(world);
+  swapInSamplePalms(world, palmFallbackGroup);
   const palmLocations = region01.palms;
   for (const { x, z } of palmLocations) colliders.push({ minX: x - 0.55, maxX: x + 0.55, minY: 0, maxY: 5.4, minZ: z - 0.55, maxZ: z + 0.55 });
 

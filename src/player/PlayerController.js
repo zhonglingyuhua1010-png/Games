@@ -1,4 +1,4 @@
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
+import * as THREE from "three";
 
 const PLAYER_RADIUS = 0.42;
 const WALK_SPEED = 3.3;
